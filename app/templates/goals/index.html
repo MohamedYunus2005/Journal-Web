@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Goals – LifeOS{% endblock %}
+{% block page_title %}Goal Tracker{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="toolbar">
+    <a href="{{ url_for('goals.add') }}" class="btn btn-primary">
+      <i class="fa fa-plus"></i> Add Goal
+    </a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row-mini">
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ total }}</div>
+      <div class="stat-mini-label">Total Goals</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ in_progress }}</div>
+      <div class="stat-mini-label">In Progress</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ completed }}</div>
+      <div class="stat-mini-label">Completed</div>
+    </div>
+    <div class="stat-mini card {% if overdue_count > 0 %}stat-danger{% endif %}">
+      <div class="stat-mini-value">{{ overdue_count }}</div>
+      <div class="stat-mini-label">Overdue</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card filter-card">
+    <form method="GET" class="filter-form">
+      <div class="filter-row">
+        <div class="form-group filter-group">
+          <select name="type" class="form-input form-select">
+            <option value="All" {% if filter_type == 'All' %}selected{% endif %}>All Types</option>
+            {% for t in goal_types %}
+            <option value="{{ t }}" {% if filter_type == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group filter-group">
+          <select name="status" class="form-input form-select">
+            <option value="All" {% if filter_status == 'All' %}selected{% endif %}>All Statuses</option>
+            {% for s in goal_statuses %}
+            <option value="{{ s }}" {% if filter_status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          <a href="{{ url_for('goals.index') }}" class="btn btn-outline">Reset</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Goals Grid -->
+  {% if goals %}
+  <div class="goals-grid">
+    {% for g in goals %}
+    <div class="goal-card card {% if g.is_overdue %}goal-overdue{% endif %}
+                              {% if g.status == 'Completed' %}goal-completed{% endif %}">
+      <div class="goal-card-header">
+        <div>
+          <span class="badge badge-{{ 'success' if g.status == 'Completed' else 'warning' if g.status == 'In Progress' else 'info' }}">
+            {{ g.status }}
+          </span>
+          <span class="badge badge-{{ 'danger' if g.priority == 'High' else 'warning' if g.priority == 'Medium' else 'secondary' }}">
+            {{ g.priority }}
+          </span>
+          <span class="badge badge-secondary">{{ g.goal_type }}</span>
+        </div>
+        <div class="goal-card-actions">
+          <a href="{{ url_for('goals.edit', goal_id=g.id) }}" class="btn-icon btn-edit">
+            <i class="fa fa-pen"></i>
+          </a>
+          <form method="POST" action="{{ url_for('goals.delete', goal_id=g.id) }}"
+                style="display:inline" onsubmit="return confirm('Delete this goal?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn-icon btn-delete"><i class="fa fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <h3 class="goal-card-title">{{ g.title }}</h3>
+
+      {% if g.description %}
+      <p class="goal-card-desc">{{ g.description[:100] }}{% if g.description|length > 100 %}…{% endif %}</p>
+      {% endif %}
+
+      {% if g.deadline %}
+      <div class="goal-deadline-info {% if g.is_overdue %}overdue-text{% endif %}">
+        <i class="fa fa-calendar-alt"></i>
+        {% if g.is_overdue %}
+          <span class="badge badge-danger">{{ g.days_remaining|abs }} days overdue</span>
+        {% elif g.days_remaining == 0 %}
+          <span class="badge badge-warning">Due today!</span>
+        {% else %}
+          {{ g.deadline.strftime('%d %b %Y') }} · {{ g.days_remaining }} days left
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Progress -->
+      <div class="progress-container" style="margin-top: 0.75rem">
+        <div class="progress-label">
+          <span>Progress</span>
+          <span class="progress-pct-label" id="pct-{{ g.id }}">{{ g.progress }}%</span>
+        </div>
+        <div class="progress-bar" style="cursor: pointer" title="Click to update progress">
+          <div class="progress-fill" id="fill-{{ g.id }}"
+               style="width:{{ g.progress }}%; background: {% if g.status == 'Completed' %}#27ae60{% elif g.is_overdue %}#eb5757{% else %}#6C63FF{% endif %}">
+          </div>
+        </div>
+        {% if g.status != 'Completed' %}
+        <input type="range" class="progress-slider" min="0" max="100" value="{{ g.progress }}"
+               data-goal-id="{{ g.id }}" data-csrf="{{ csrf_token() }}" />
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state card">
+    <div class="empty-icon">🎯</div>
+    <h3>No goals found</h3>
+    <p>Set goals to track your progress toward your dreams.</p>
+    <a href="{{ url_for('goals.add') }}" class="btn btn-primary">Add First Goal</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.progress-slider').forEach(slider => {
+  slider.addEventListener('change', function() {
+    const goalId = this.dataset.goalId;
+    const csrf = this.dataset.csrf;
+    const progress = parseInt(this.value);
+
+    fetch(`/goals/update-progress/${goalId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ progress, csrf_token: csrf }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById(`fill-${goalId}`).style.width = data.progress + '%';
+        document.getElementById(`pct-${goalId}`).textContent = data.progress + '%';
+        if (data.progress === 100) {
+          location.reload();
+        }
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

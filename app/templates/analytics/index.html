@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Analytics – LifeOS{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <div class="charts-row">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-chart-line"></i> Expense Trend (Monthly)</h3>
+      </div>
+      <canvas id="expenseTrend" height="240"></canvas>
+    </div>
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-chart-pie"></i> Expense by Category</h3>
+      </div>
+      <canvas id="catPie" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-smile"></i> Mood Distribution</h3>
+      </div>
+      <canvas id="moodChart" height="240"></canvas>
+    </div>
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-graduation-cap"></i> Weekly Study Hours</h3>
+      </div>
+      <canvas id="learningChart" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa fa-fire"></i> Habit Completion (Last 30 Days)</h3>
+    </div>
+    <canvas id="habitChart" height="120"></canvas>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+fetch('/analytics/api/all')
+  .then(r => r.json())
+  .then(data => {
+
+    // Expense Trend (Line)
+    const expMonths = data.expense_trend.map(d => d.month);
+    const expTotals = data.expense_trend.map(d => d.total);
+    new Chart(document.getElementById('expenseTrend'), {
+      type: 'line',
+      data: {
+        labels: expMonths,
+        datasets: [{
+          label: 'Monthly Spend',
+          data: expTotals,
+          borderColor: '#6C63FF',
+          backgroundColor: 'rgba(108,99,255,0.15)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+          x: { grid: { display: false }, ticks: { color: '#888' } }
+        }
+      }
+    });
+
+    // Category Pie
+    const catColors = ['#FF6584','#56CCF2','#BB6BD9','#F7971E','#43C6AC','#EB5757','#27AE60','#9B9B9B'];
+    const catLabels = Object.keys(data.cat_breakdown);
+    new Chart(document.getElementById('catPie'), {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catLabels.map(c => data.cat_breakdown[c]),
+          backgroundColor: catColors,
+          borderWidth: 0,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '60%',
+        plugins: { legend: { position: 'right', labels: { color: '#888', boxWidth: 12 } } }
+      }
+    });
+
+    // Mood Radar
+    const moodLabels = Object.keys(data.mood_trend);
+    const moodColors = ['#27AE60','#888','#56CCF2','#F7971E','#EB5757'];
+    new Chart(document.getElementById('moodChart'), {
+      type: 'polarArea',
+      data: {
+        labels: moodLabels,
+        datasets: [{
+          data: moodLabels.map(m => data.mood_trend[m]),
+          backgroundColor: moodColors.map(c => c + 'aa'),
+          borderColor: moodColors,
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#888', boxWidth: 12 } } }
+      }
+    });
+
+    // Learning Bar
+    const wkLabels = data.learning_trend.map(d => d.week);
+    new Chart(document.getElementById('learningChart'), {
+      type: 'bar',
+      data: {
+        labels: wkLabels,
+        datasets: [{
+          label: 'Hours',
+          data: data.learning_trend.map(d => d.hours),
+          backgroundColor: 'rgba(67,198,172,0.7)',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+          x: { grid: { display: false }, ticks: { color: '#888' } }
+        }
+      }
+    });
+
+    // Habit Line
+    const hLabels = data.habit_completion.map(d => d.date);
+    new Chart(document.getElementById('habitChart'), {
+      type: 'line',
+      data: {
+        labels: hLabels,
+        datasets: [{
+          label: 'Habits Done',
+          data: data.habit_completion.map(d => d.rate),
+          borderColor: '#F7971E',
+          backgroundColor: 'rgba(247,151,30,0.15)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' },
+               ticks: { color: '#888', callback: v => v + '%' } },
+          x: { grid: { display: false }, ticks: { color: '#888', maxTicksLimit: 10 } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

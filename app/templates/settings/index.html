@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Settings – LifeOS{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <div class="settings-grid">
+
+    <!-- Profile Settings -->
+    <div class="card settings-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-user-circle"></i> Profile</h3>
+      </div>
+      <form method="POST" action="{{ url_for('settings.update_profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="full_name" class="form-input"
+                 value="{{ current_user.full_name or '' }}" placeholder="Your name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-input" value="{{ current_user.username }}" disabled />
+          <small class="text-muted">Username cannot be changed.</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-input"
+                 value="{{ current_user.email }}" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Currency Symbol</label>
+            <select name="currency" class="form-input form-select">
+              {% for sym, name in [('₹','INR (₹)'),('$','USD ($)'),('€','EUR (€)'),('£','GBP (£)')] %}
+              <option value="{{ sym }}" {% if sym == current_user.currency %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Timezone</label>
+            <select name="timezone" class="form-input form-select">
+              {% for tz in ['Asia/Kolkata','UTC','America/New_York','Europe/London','Asia/Tokyo','Australia/Sydney'] %}
+              <option value="{{ tz }}" {% if tz == current_user.timezone %}selected{% endif %}>{{ tz }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Save Profile</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card settings-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-lock"></i> Change Password</h3>
+      </div>
+      <form method="POST" action="{{ url_for('settings.change_password') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <div class="input-wrapper">
+            <i class="fa fa-lock input-icon"></i>
+            <input type="password" name="current_password" id="cp" class="form-input" required />
+            <button type="button" class="password-toggle" onclick="togglePassword('cp')" tabindex="-1">
+              <i class="fa fa-eye" id="cp-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <div class="input-wrapper">
+            <i class="fa fa-lock input-icon"></i>
+            <input type="password" name="new_password" id="np" class="form-input" minlength="6" required />
+            <button type="button" class="password-toggle" onclick="togglePassword('np')" tabindex="-1">
+              <i class="fa fa-eye" id="np-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-input" required />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary"><i class="fa fa-key"></i> Change Password</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Theme Settings -->
+    <div class="card settings-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-palette"></i> Appearance</h3>
+      </div>
+      <form method="POST" action="{{ url_for('settings.set_theme') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="theme-options">
+          <label class="theme-option {% if session.get('theme', current_user.theme) == 'dark' %}active{% endif %}">
+            <input type="radio" name="theme" value="dark"
+                   {% if session.get('theme', current_user.theme) == 'dark' %}checked{% endif %} />
+            <div class="theme-preview theme-dark-preview">
+              <div class="tp-sidebar"></div>
+              <div class="tp-content">
+                <div class="tp-bar"></div>
+                <div class="tp-bar short"></div>
+              </div>
+            </div>
+            <span>Dark Mode</span>
+          </label>
+          <label class="theme-option {% if session.get('theme', current_user.theme) == 'light' %}active{% endif %}">
+            <input type="radio" name="theme" value="light"
+                   {% if session.get('theme', current_user.theme) == 'light' %}checked{% endif %} />
+            <div class="theme-preview theme-light-preview">
+              <div class="tp-sidebar"></div>
+              <div class="tp-content">
+                <div class="tp-bar"></div>
+                <div class="tp-bar short"></div>
+              </div>
+            </div>
+            <span>Light Mode</span>
+          </label>
+        </div>
+        <div class="form-actions" style="margin-top: 1rem">
+          <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Apply Theme</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Data Export -->
+    <div class="card settings-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-database"></i> Data & Backup</h3>
+      </div>
+      <p class="text-muted" style="margin-bottom: 1rem">
+        Export all your data as a ZIP backup containing your full life management history.
+      </p>
+      <div class="settings-actions">
+        <a href="{{ url_for('expenses.export_csv') }}" class="btn btn-outline">
+          <i class="fa fa-file-csv"></i> Export Expenses (CSV)
+        </a>
+        <a href="{{ url_for('expenses.export_excel') }}" class="btn btn-outline">
+          <i class="fa fa-file-excel"></i> Export Expenses (Excel)
+        </a>
+        <a href="{{ url_for('settings.export_backup') }}" class="btn btn-primary">
+          <i class="fa fa-download"></i> Full Data Backup (ZIP)
+        </a>
+      </div>
+
+      <!-- Account Stats -->
+      <div class="account-stats">
+        <div class="account-stat-item">
+          <i class="fa fa-calendar"></i> Member since {{ current_user.created_at.strftime('%B %Y') }}
+        </div>
+        {% if current_user.last_login %}
+        <div class="account-stat-item">
+          <i class="fa fa-clock"></i> Last login {{ current_user.last_login.strftime('%d %b %Y %H:%M') }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Login – LifeOS{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="auth-brand-icon">🌟</span>
+    <h1 class="auth-brand-name">LifeOS</h1>
+    <p class="auth-subtitle">Your Personal Life Management System</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" id="loginForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-group">
+      <label for="identifier" class="form-label">Username or Email</label>
+      <div class="input-wrapper">
+        <i class="fa fa-user input-icon"></i>
+        <input type="text" id="identifier" name="identifier" class="form-input"
+               placeholder="Enter username or email" required autocomplete="username" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="password" class="form-label">Password</label>
+      <div class="input-wrapper">
+        <i class="fa fa-lock input-icon"></i>
+        <input type="password" id="password" name="password" class="form-input"
+               placeholder="Enter password" required autocomplete="current-password" />
+        <button type="button" class="password-toggle" onclick="togglePassword('password')" tabindex="-1">
+          <i class="fa fa-eye" id="password-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="form-row-between">
+      <label class="checkbox-label">
+        <input type="checkbox" name="remember" id="remember" />
+        <span>Remember me</span>
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full btn-lg">
+      <i class="fa fa-sign-in-alt"></i> Sign In
+    </button>
+
+    <p class="auth-switch">
+      Don't have an account?
+      <a href="{{ url_for('auth.register') }}">Create one</a>
+    </p>
+  </form>
+</div>
+{% endblock %}

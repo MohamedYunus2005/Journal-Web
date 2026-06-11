@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Journal – LifeOS{% endblock %}
+{% block page_title %}Daily Journal{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <a href="{{ url_for('journal.new') }}" class="btn btn-primary">
+      <i class="fa fa-pen"></i> New Entry
+    </a>
+    <a href="{{ url_for('journal.calendar') }}" class="btn btn-outline">
+      <i class="fa fa-calendar"></i> Calendar View
+    </a>
+  </div>
+
+  <!-- Journal Stats -->
+  <div class="stats-row-mini">
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ total_entries }}</div>
+      <div class="stat-mini-label">Total Entries</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ total_words }}</div>
+      <div class="stat-mini-label">Total Words</div>
+    </div>
+    {% for mood, count in mood_counts.items() %}
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ mood_emojis[mood] }} {{ count }}</div>
+      <div class="stat-mini-label">{{ mood }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Filters -->
+  <div class="card filter-card">
+    <form method="GET" class="filter-form">
+      <div class="filter-row">
+        <div class="form-group filter-group">
+          <input type="text" name="search" class="form-input" placeholder="Search entries…"
+                 value="{{ search }}" />
+        </div>
+        <div class="form-group filter-group">
+          <select name="mood" class="form-input form-select">
+            <option value="All" {% if mood_filter == 'All' %}selected{% endif %}>All Moods</option>
+            {% for mood in moods %}
+            <option value="{{ mood }}" {% if mood_filter == mood %}selected{% endif %}>
+              {{ mood_emojis[mood] }} {{ mood }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group filter-group">
+          <input type="date" name="date_from" class="form-input"
+                 value="{{ request.args.get('date_from', '') }}" />
+        </div>
+        <div class="form-group filter-group">
+          <input type="date" name="date_to" class="form-input"
+                 value="{{ request.args.get('date_to', '') }}" />
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary">Search</button>
+          <a href="{{ url_for('journal.index') }}" class="btn btn-outline">Reset</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Entry Grid -->
+  {% if entries %}
+  <div class="journal-grid">
+    {% for entry in entries %}
+    <div class="journal-card card">
+      <div class="journal-card-header">
+        <div class="journal-mood-badge mood-{{ entry.mood|lower }}">
+          {{ entry.mood_emoji }} {{ entry.mood }}
+        </div>
+        <div class="journal-card-date">{{ entry.entry_date.strftime('%d %b %Y') }}</div>
+      </div>
+      {% if entry.image_path %}
+      <div class="journal-card-img">
+        <img src="{{ url_for('static', filename=entry.image_path) }}" alt="Journal image" loading="lazy" />
+      </div>
+      {% endif %}
+      <h3 class="journal-card-title">{{ entry.title }}</h3>
+      <p class="journal-card-preview">
+        {% set preview = entry.content | striptags %}
+        {{ preview[:120] }}{% if preview|length > 120 %}…{% endif %}
+      </p>
+      {% if entry.tag_list %}
+      <div class="journal-tags">
+        {% for tag in entry.tag_list[:3] %}
+        <span class="tag">{{ tag }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="journal-card-footer">
+        <span class="journal-word-count">{{ entry.word_count }} words</span>
+        <div class="journal-actions">
+          <a href="{{ url_for('journal.view', entry_id=entry.id) }}" class="btn-icon btn-view">
+            <i class="fa fa-eye"></i>
+          </a>
+          <a href="{{ url_for('journal.edit', entry_id=entry.id) }}" class="btn-icon btn-edit">
+            <i class="fa fa-pen"></i>
+          </a>
+          <form method="POST" action="{{ url_for('journal.delete', entry_id=entry.id) }}"
+                style="display:inline" onsubmit="return confirm('Delete this journal entry?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn-icon btn-delete"><i class="fa fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state card">
+    <div class="empty-icon">📔</div>
+    <h3>No journal entries found</h3>
+    <p>Start capturing your thoughts, feelings, and memories.</p>
+    <a href="{{ url_for('journal.new') }}" class="btn btn-primary">Write First Entry</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

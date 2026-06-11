@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Add Learning Goal – LifeOS{% endblock %}
+{% block page_title %}Add Learning Goal{% endblock %}
+
+{% block content %}
+<div class="form-page-container">
+  <div class="card form-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa fa-graduation-cap"></i> New Learning Goal</h2>
+      <a href="{{ url_for('learning.index') }}" class="btn btn-outline btn-sm">
+        <i class="fa fa-arrow-left"></i> Back
+      </a>
+    </div>
+    <form method="POST" action="{{ url_for('learning.add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-grid-2">
+        <div class="form-group" style="grid-column: 1 / -1">
+          <label class="form-label">Goal Title *</label>
+          <input type="text" name="title" class="form-input"
+                 placeholder="e.g. Learn Python Flask" required autofocus />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <input type="text" name="category" class="form-input"
+                 placeholder="e.g. Programming, Design, Language" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input type="date" name="start_date" class="form-input" value="{{ today }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Completion Date</label>
+          <input type="date" name="target_date" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Hours (leave 0 if using lessons)</label>
+          <input type="number" name="target_hours" class="form-input"
+                 placeholder="e.g. 40" step="0.5" min="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total Lessons (leave 0 if using hours)</label>
+          <input type="number" name="total_lessons" class="form-input"
+                 placeholder="e.g. 30" min="0" value="0" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-input form-textarea" rows="3"
+                  placeholder="What do you want to learn and why?"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> Create Goal
+        </button>
+        <a href="{{ url_for('learning.index') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

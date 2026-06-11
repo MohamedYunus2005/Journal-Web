@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Edit Habit – LifeOS{% endblock %}
+{% block page_title %}Edit Habit{% endblock %}
+
+{% block content %}
+<div class="form-page-container">
+  <div class="card form-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa fa-pen"></i> Edit Habit</h2>
+      <a href="{{ url_for('habits.index') }}" class="btn btn-outline btn-sm">
+        <i class="fa fa-arrow-left"></i> Back
+      </a>
+    </div>
+    <form method="POST" action="{{ url_for('habits.edit', habit_id=habit.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Habit Name *</label>
+          <input type="text" name="name" class="form-input" value="{{ habit.name }}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Icon</label>
+          <input type="text" name="icon" class="form-input" value="{{ habit.icon }}" maxlength="5" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frequency</label>
+          <select name="frequency" class="form-input form-select">
+            {% for freq in frequencies %}
+            <option value="{{ freq }}" {% if freq == habit.frequency %}selected{% endif %}>{{ freq }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Color</label>
+          <div class="color-picker">
+            {% for color in colors %}
+            <label class="color-option">
+              <input type="radio" name="color" value="{{ color }}"
+                     {% if color == habit.color %}checked{% endif %} />
+              <span class="color-swatch" style="background: {{ color }}"></span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-input form-textarea" rows="2">{{ habit.description or '' }}</textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Update</button>
+        <a href="{{ url_for('habits.index') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

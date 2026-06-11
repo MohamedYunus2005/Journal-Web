@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – LifeOS{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+
+  <!-- Welcome Card -->
+  <div class="welcome-card card">
+    <div class="welcome-content">
+      <div>
+        <h2 class="welcome-greeting">Good {% if now.hour < 12 %}Morning{% elif now.hour < 17 %}Afternoon{% else %}Evening{% endif %},
+          <span class="gradient-text">{{ current_user.display_name }}</span>! 👋
+        </h2>
+        <p class="welcome-date">{{ today.strftime('%A, %B %d, %Y') }}</p>
+        <p class="welcome-sub">Here's your life overview for today</p>
+      </div>
+      <div class="welcome-emoji">🌟</div>
+    </div>
+    <!-- Quick action buttons -->
+    <div class="quick-actions">
+      <a href="{{ url_for('expenses.add') }}" class="quick-btn quick-btn-expense">
+        <i class="fa fa-plus"></i> Add Expense
+      </a>
+      <a href="{{ url_for('journal.new') }}" class="quick-btn quick-btn-journal">
+        <i class="fa fa-pen"></i> Write Journal
+      </a>
+      <a href="{{ url_for('goals.add') }}" class="quick-btn quick-btn-goal">
+        <i class="fa fa-bullseye"></i> Add Goal
+      </a>
+      <a href="{{ url_for('habits.index') }}" class="quick-btn quick-btn-habit">
+        <i class="fa fa-check"></i> Check Habits
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card card">
+      <div class="stat-icon stat-icon-expense"><i class="fa fa-wallet"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ current_user.currency }}{{ '%.0f'|format(today_total) }}</div>
+        <div class="stat-label">Today's Spend</div>
+      </div>
+      <div class="stat-sub">{{ current_user.currency }}{{ '%.0f'|format(monthly_expenses) }} this month</div>
+    </div>
+
+    <div class="stat-card card">
+      <div class="stat-icon stat-icon-journal"><i class="fa fa-book-open"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">
+          {% if today_journal %}{{ today_journal.mood_emoji }}{% else %}—{% endif %}
+        </div>
+        <div class="stat-label">Today's Mood</div>
+      </div>
+      <div class="stat-sub">
+        {% if today_journal %}{{ today_journal.title[:20] }}{% else %}No entry yet{% endif %}
+      </div>
+    </div>
+
+    <div class="stat-card card">
+      <div class="stat-icon stat-icon-learning"><i class="fa fa-graduation-cap"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ '%.1f'|format(total_study_hours) }}h</div>
+        <div class="stat-label">Total Study</div>
+      </div>
+      <div class="stat-sub">{{ active_goals|length }} active goal(s)</div>
+    </div>
+
+    <div class="stat-card card">
+      <div class="stat-icon stat-icon-habit"><i class="fa fa-fire"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ habit_rate }}%</div>
+        <div class="stat-label">Habit Rate</div>
+      </div>
+      <div class="stat-sub">{{ completed_today }}/{{ all_habits|length }} today</div>
+    </div>
+
+    <div class="stat-card card">
+      <div class="stat-icon stat-icon-goal"><i class="fa fa-bullseye"></i></div>
+      <div class="stat-info">
+        <div class="stat-value">{{ completed_goals }}</div>
+        <div class="stat-label">Goals Done</div>
+      </div>
+      <div class="stat-sub">{{ active_goals_count }} in progress</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="charts-row">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-chart-line"></i> 7-Day Spending</h3>
+        <a href="{{ url_for('expenses.index') }}" class="card-link">View all</a>
+      </div>
+      <canvas id="spendingChart" height="180"></canvas>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-check-circle"></i> Today's Habits</h3>
+        <a href="{{ url_for('habits.index') }}" class="card-link">Manage</a>
+      </div>
+      <div class="habits-today-list">
+        {% for habit in all_habits %}
+        <div class="habit-today-item {% if habit.is_completed_today() %}completed{% endif %}">
+          <span class="habit-icon">{{ habit.icon }}</span>
+          <span class="habit-name">{{ habit.name }}</span>
+          {% if habit.is_completed_today() %}
+            <i class="fa fa-check-circle habit-done-icon"></i>
+          {% endif %}
+        </div>
+        {% else %}
+        <p class="empty-state-small">No habits yet. <a href="{{ url_for('habits.add') }}">Add one!</a></p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bottom-row">
+    <!-- Recent Expenses -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-receipt"></i> Recent Expenses</h3>
+        <a href="{{ url_for('expenses.index') }}" class="card-link">View all</a>
+      </div>
+      <div class="expense-list">
+        {% for e in recent_expenses %}
+        <div class="expense-item">
+          <div class="expense-cat-badge cat-{{ e.category|lower }}">
+            {{ e.category[0] }}
+          </div>
+          <div class="expense-details">
+            <div class="expense-title">{{ e.title }}</div>
+            <div class="expense-meta">{{ e.category }} · {{ e.expense_date.strftime('%d %b') }}</div>
+          </div>
+          <div class="expense-amount">{{ current_user.currency }}{{ '%.0f'|format(e.amount) }}</div>
+        </div>
+        {% else %}
+        <p class="empty-state-small">No expenses yet. <a href="{{ url_for('expenses.add') }}">Add one!</a></p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Journal -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-book-open"></i> Recent Journal</h3>
+        <a href="{{ url_for('journal.index') }}" class="card-link">View all</a>
+      </div>
+      <div class="journal-list">
+        {% for j in recent_journals %}
+        <a href="{{ url_for('journal.view', entry_id=j.id) }}" class="journal-item">
+          <div class="journal-mood">{{ j.mood_emoji }}</div>
+          <div class="journal-details">
+            <div class="journal-title">{{ j.title[:35] }}{% if j.title|length > 35 %}…{% endif %}</div>
+            <div class="journal-meta">{{ j.entry_date.strftime('%d %b %Y') }} · {{ j.word_count }} words</div>
+          </div>
+        </a>
+        {% else %}
+        <p class="empty-state-small">No journal entries yet. <a href="{{ url_for('journal.new') }}">Start writing!</a></p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Upcoming Goals -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-clock"></i> Upcoming Deadlines</h3>
+        <a href="{{ url_for('goals.index') }}" class="card-link">View all</a>
+      </div>
+      <div class="goals-list">
+        {% for g in upcoming_goals %}
+        <div class="goal-item-mini {% if g.is_overdue %}overdue{% endif %}">
+          <div class="goal-info">
+            <div class="goal-title-mini">{{ g.title[:30] }}{% if g.title|length > 30 %}…{% endif %}</div>
+            <div class="goal-deadline">
+              {% if g.deadline %}
+                {% set days = g.days_remaining %}
+                {% if days < 0 %}
+                  <span class="badge badge-danger">{{ days|abs }} days overdue</span>
+                {% elif days == 0 %}
+                  <span class="badge badge-warning">Due today!</span>
+                {% else %}
+                  <span class="badge badge-info">{{ days }} days left</span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+          <div class="goal-progress-mini">
+            <div class="progress-bar-mini">
+              <div class="progress-fill-mini" style="width:{{ g.progress }}%"></div>
+            </div>
+            <span class="progress-pct">{{ g.progress }}%</span>
+          </div>
+        </div>
+        {% else %}
+        <p class="empty-state-small">No goals with deadlines. <a href="{{ url_for('goals.add') }}">Add one!</a></p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartData = {{ last_7 | tojson }};
+const ctx = document.getElementById('spendingChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: chartData.map(d => d.date),
+    datasets: [{
+      label: 'Spending',
+      data: chartData.map(d => d.amount),
+      backgroundColor: 'rgba(108, 99, 255, 0.6)',
+      borderColor: 'rgba(108, 99, 255, 1)',
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' },
+           ticks: { color: '#888' } },
+      x: { grid: { display: false }, ticks: { color: '#888' } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.title }} – LifeOS{% endblock %}
+{% block page_title %}Journal Entry{% endblock %}
+
+{% block content %}
+<div class="form-page-container">
+  <div class="card form-card form-card-wide">
+    <div class="card-header">
+      <div>
+        <div class="journal-view-meta">
+          <span class="mood-badge mood-{{ entry.mood|lower }}">{{ entry.mood_emoji }} {{ entry.mood }}</span>
+          <span class="text-muted">{{ entry.entry_date.strftime('%A, %B %d, %Y') }}</span>
+          <span class="badge badge-info">{{ entry.word_count }} words</span>
+        </div>
+        <h2 class="journal-view-title">{{ entry.title }}</h2>
+      </div>
+      <div class="journal-view-actions">
+        <a href="{{ url_for('journal.edit', entry_id=entry.id) }}" class="btn btn-outline btn-sm">
+          <i class="fa fa-pen"></i> Edit
+        </a>
+        <a href="{{ url_for('journal.index') }}" class="btn btn-outline btn-sm">
+          <i class="fa fa-arrow-left"></i> Back
+        </a>
+      </div>
+    </div>
+
+    {% if entry.image_path %}
+    <div class="journal-view-image">
+      <img src="{{ url_for('static', filename=entry.image_path) }}" alt="Journal image" />
+    </div>
+    {% endif %}
+
+    <div class="journal-view-content">
+      {{ entry.content | safe }}
+    </div>
+
+    {% if entry.tag_list %}
+    <div class="journal-tags-view">
+      <strong>Tags:</strong>
+      {% for tag in entry.tag_list %}
+      <span class="tag">{{ tag }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="journal-view-footer">
+      <small class="text-muted">Created {{ entry.created_at.strftime('%d %b %Y %H:%M') }}</small>
+      {% if entry.updated_at != entry.created_at %}
+      <small class="text-muted"> · Updated {{ entry.updated_at.strftime('%d %b %Y %H:%M') }}</small>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

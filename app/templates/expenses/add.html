@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Add Expense – LifeOS{% endblock %}
+{% block page_title %}Add Expense{% endblock %}
+
+{% block content %}
+<div class="form-page-container">
+  <div class="card form-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa fa-plus-circle"></i> New Expense</h2>
+      <a href="{{ url_for('expenses.index') }}" class="btn btn-outline btn-sm">
+        <i class="fa fa-arrow-left"></i> Back
+      </a>
+    </div>
+    <form method="POST" action="{{ url_for('expenses.add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Title *</label>
+          <input type="text" name="title" class="form-input" placeholder="e.g. Grocery shopping"
+                 required autofocus />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount *</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">{{ current_user.currency }}</span>
+            <input type="number" name="amount" class="form-input input-with-prefix"
+                   placeholder="0.00" step="0.01" min="0.01" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-input form-select">
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select name="payment_method" class="form-input form-select">
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="UPI">UPI</option>
+            <option value="Net Banking">Net Banking</option>
+            <option value="Wallet">Wallet</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" name="expense_date" class="form-input" value="{{ today }}" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description (optional)</label>
+        <textarea name="description" class="form-input form-textarea"
+                  placeholder="Additional notes…" rows="3"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> Save Expense
+        </button>
+        <a href="{{ url_for('expenses.index') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

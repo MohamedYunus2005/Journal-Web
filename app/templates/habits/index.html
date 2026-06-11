@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Habits – LifeOS{% endblock %}
+{% block page_title %}Habit Tracker{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="toolbar">
+    <a href="{{ url_for('habits.add') }}" class="btn btn-primary">
+      <i class="fa fa-plus"></i> Add Habit
+    </a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row-mini">
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ total_habits }}</div>
+      <div class="stat-mini-label">Total Habits</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ completed_today }}/{{ total_habits }}</div>
+      <div class="stat-mini-label">Done Today</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">
+        {% if total_habits > 0 %}{{ (completed_today / total_habits * 100)|int }}%{% else %}—{% endif %}
+      </div>
+      <div class="stat-mini-label">Completion Rate</div>
+    </div>
+  </div>
+
+  <!-- Habits Grid -->
+  {% if stats %}
+  <div class="habits-grid">
+    {% for item in stats %}
+    {% set habit = item.habit %}
+    <div class="habit-card card {% if item.completed_today %}habit-done{% endif %}"
+         data-habit-id="{{ habit.id }}">
+      <div class="habit-card-top">
+        <div class="habit-icon-wrapper" style="background: {{ habit.color }}22; border: 2px solid {{ habit.color }}">
+          <span class="habit-card-icon">{{ habit.icon }}</span>
+        </div>
+        <div class="habit-card-info">
+          <h3 class="habit-card-name">{{ habit.name }}</h3>
+          {% if habit.description %}
+          <p class="habit-card-desc">{{ habit.description[:60] }}</p>
+          {% endif %}
+        </div>
+        <div class="habit-card-actions">
+          <a href="{{ url_for('habits.edit', habit_id=habit.id) }}" class="btn-icon btn-edit">
+            <i class="fa fa-pen"></i>
+          </a>
+          <form method="POST" action="{{ url_for('habits.delete', habit_id=habit.id) }}"
+                style="display:inline" onsubmit="return confirm('Delete this habit?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn-icon btn-delete"><i class="fa fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Streak and rate -->
+      <div class="habit-meta">
+        <span class="habit-streak" style="color: {{ habit.color }}">
+          🔥 {{ habit.current_streak }} day streak
+        </span>
+        <span class="habit-rate">{{ item.rate_30 }}% last 30d</span>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="progress-bar" style="margin: 0.5rem 0">
+        <div class="progress-fill" style="width:{{ item.rate_30 }}%; background: {{ habit.color }}"></div>
+      </div>
+
+      <!-- Toggle button -->
+      <button class="habit-toggle-btn {% if item.completed_today %}done{% endif %}"
+              style="border-color: {{ habit.color }}"
+              onclick="toggleHabit({{ habit.id }}, this)"
+              data-csrf="{{ csrf_token() }}">
+        {% if item.completed_today %}
+        <i class="fa fa-check-circle"></i> Completed!
+        {% else %}
+        <i class="fa fa-circle"></i> Mark Done
+        {% endif %}
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state card">
+    <div class="empty-icon">✅</div>
+    <h3>No habits yet</h3>
+    <p>Build good habits by tracking them daily.</p>
+    <a href="{{ url_for('habits.add') }}" class="btn btn-primary">Add First Habit</a>
+  </div>
+  {% endif %}
+
+  <!-- Monthly Calendar -->
+  {% if habits %}
+  <div class="card" style="margin-top: 2rem">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa fa-calendar"></i> This Month's Completions</h3>
+    </div>
+    <div class="habit-calendar" id="habitCalendar"></div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const calData = {{ calendar | tojson }};
+const maxHabits = {{ total_habits }};
+
+function toggleHabit(habitId, btn) {
+  const csrf = btn.dataset.csrf;
+  fetch(`/habits/toggle/${habitId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf },
+    body: `csrf_token=${csrf}`,
+  })
+  .then(r => r.json())
+  .then(data => {
+    const card = btn.closest('.habit-card');
+    if (data.status === 'checked') {
+      btn.classList.add('done');
+      btn.innerHTML = '<i class="fa fa-check-circle"></i> Completed!';
+      card.classList.add('habit-done');
+    } else {
+      btn.classList.remove('done');
+      btn.innerHTML = '<i class="fa fa-circle"></i> Mark Done';
+      card.classList.remove('habit-done');
+    }
+  });
+}
+
+// Render a mini calendar for current month
+(function() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+
+  let html = '<div class="cal-header">';
+  ['S','M','T','W','T','F','S'].forEach(d => html += `<div class="cal-day-name">${d}</div>`);
+  html += '</div><div class="cal-body">';
+  for (let i = 0; i < firstDay; i++) html += '<div class="cal-cell cal-empty"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const count = calData[dateStr] || 0;
+    const isToday = d === today.getDate();
+    let cls = 'cal-cell';
+    if (isToday) cls += ' cal-today';
+    const opacity = maxHabits > 0 ? count / maxHabits : 0;
+    const bg = count > 0 ? `rgba(108, 99, 255, ${0.2 + opacity * 0.8})` : '';
+    html += `<div class="${cls}" style="${bg ? 'background:' + bg : ''}" title="${count}/${maxHabits} habits">
+      <span class="cal-date">${d}</span>
+      ${count > 0 ? `<span class="cal-count">${count}</span>` : ''}
+    </div>`;
+  }
+  html += '</div>';
+  const el = document.getElementById('habitCalendar');
+  if (el) el.innerHTML = html;
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Expenses – LifeOS{% endblock %}
+{% block page_title %}Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <a href="{{ url_for('expenses.add') }}" class="btn btn-primary">
+      <i class="fa fa-plus"></i> Add Expense
+    </a>
+    <div class="toolbar-right">
+      <a href="{{ url_for('expenses.export_csv') }}" class="btn btn-outline">
+        <i class="fa fa-file-csv"></i> CSV
+      </a>
+      <a href="{{ url_for('expenses.export_excel') }}" class="btn btn-outline">
+        <i class="fa fa-file-excel"></i> Excel
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats Summary -->
+  <div class="expense-summary-row">
+    <div class="summary-card card">
+      <div class="summary-label">Filtered Total</div>
+      <div class="summary-value">{{ current_user.currency }}{{ '%.2f'|format(total) }}</div>
+    </div>
+    <div class="summary-card card">
+      <div class="summary-label">Transactions</div>
+      <div class="summary-value">{{ expenses|length }}</div>
+    </div>
+    <div class="summary-card card">
+      <div class="summary-label">Avg. per Day</div>
+      <div class="summary-value">
+        {{ current_user.currency }}{{ '%.0f'|format(total / (expenses|length) if expenses else 0) }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card filter-card">
+    <form method="GET" action="{{ url_for('expenses.index') }}" class="filter-form" id="filterForm">
+      <div class="filter-row">
+        <div class="form-group filter-group">
+          <label class="form-label">Search</label>
+          <input type="text" name="search" class="form-input" placeholder="Search expenses…"
+                 value="{{ filters.search or '' }}" />
+        </div>
+        <div class="form-group filter-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-input form-select">
+            <option value="All" {% if filters.category == 'All' %}selected{% endif %}>All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group filter-group">
+          <label class="form-label">From Date</label>
+          <input type="date" name="date_from" class="form-input"
+                 value="{{ filters.date_from.isoformat() if filters.date_from else '' }}" />
+        </div>
+        <div class="form-group filter-group">
+          <label class="form-label">To Date</label>
+          <input type="date" name="date_to" class="form-input"
+                 value="{{ filters.date_to.isoformat() if filters.date_to else '' }}" />
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          <a href="{{ url_for('expenses.index') }}" class="btn btn-outline">Reset</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-chart-pie"></i> By Category</h3>
+      </div>
+      <canvas id="categoryPie" height="250"></canvas>
+    </div>
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-chart-bar"></i> Monthly Trend</h3>
+      </div>
+      <canvas id="monthlyBar" height="250"></canvas>
+    </div>
+  </div>
+
+  <!-- Expense Table -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa fa-list"></i> Transaction History</h3>
+    </div>
+    {% if expenses %}
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Payment</th>
+            <th>Amount</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in expenses %}
+          <tr>
+            <td>{{ e.expense_date.strftime('%d %b %Y') }}</td>
+            <td>
+              <span class="expense-title-cell">{{ e.title }}</span>
+              {% if e.description %}
+              <small class="expense-desc-cell">{{ e.description[:40] }}{% if e.description|length > 40 %}…{% endif %}</small>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge badge-category cat-{{ e.category|lower }}">{{ e.category }}</span>
+            </td>
+            <td class="text-muted">{{ e.payment_method }}</td>
+            <td class="expense-amount-cell">{{ current_user.currency }}{{ '%.2f'|format(e.amount) }}</td>
+            <td class="actions-cell">
+              <a href="{{ url_for('expenses.edit', expense_id=e.id) }}"
+                 class="btn-icon btn-edit" title="Edit">
+                <i class="fa fa-pen"></i>
+              </a>
+              <form method="POST" action="{{ url_for('expenses.delete', expense_id=e.id) }}"
+                    style="display:inline"
+                    onsubmit="return confirm('Delete this expense?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn-icon btn-delete" title="Delete">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">💰</div>
+      <h3>No expenses found</h3>
+      <p>Start tracking your expenses to see them here.</p>
+      <a href="{{ url_for('expenses.add') }}" class="btn btn-primary">Add First Expense</a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+fetch('{{ url_for("expenses.chart_data") }}')
+  .then(r => r.json())
+  .then(data => {
+    // Pie chart
+    const catColors = {
+      'Food':'#FF6584','Travel':'#56CCF2','Shopping':'#BB6BD9',
+      'Bills':'#F7971E','Education':'#43C6AC','Entertainment':'#EB5757',
+      'Health':'#27AE60','Others':'#9B9B9B'
+    };
+    const cats = Object.keys(data.categories);
+    new Chart(document.getElementById('categoryPie'), {
+      type: 'doughnut',
+      data: {
+        labels: cats,
+        datasets: [{
+          data: cats.map(c => data.categories[c]),
+          backgroundColor: cats.map(c => catColors[c] || '#6C63FF'),
+          borderWidth: 0,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '65%',
+        plugins: {
+          legend: { position: 'right', labels: { color: '#888', boxWidth: 12 } }
+        }
+      }
+    });
+
+    // Bar chart
+    const months = Object.keys(data.monthly);
+    new Chart(document.getElementById('monthlyBar'), {
+      type: 'bar',
+      data: {
+        labels: months,
+        datasets: [{
+          label: 'Monthly Total',
+          data: months.map(m => data.monthly[m]),
+          backgroundColor: 'rgba(108,99,255,0.7)',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+          x: { grid: { display: false }, ticks: { color: '#888' } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Learning Tracker – LifeOS{% endblock %}
+{% block page_title %}Learning Tracker{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="toolbar">
+    <a href="{{ url_for('learning.add') }}" class="btn btn-primary">
+      <i class="fa fa-plus"></i> Add Learning Goal
+    </a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row-mini">
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ active_goals|length }}</div>
+      <div class="stat-mini-label">Active Goals</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ completed_goals|length }}</div>
+      <div class="stat-mini-label">Completed</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ '%.1f'|format(total_hours) }}h</div>
+      <div class="stat-mini-label">Total Hours</div>
+    </div>
+    <div class="stat-mini card">
+      <div class="stat-mini-value">{{ '%.1f'|format(today_hours) }}h</div>
+      <div class="stat-mini-label">Today's Study</div>
+    </div>
+  </div>
+
+  <!-- Active Goals -->
+  {% if active_goals %}
+  <h3 class="section-title">📚 Active Goals</h3>
+  <div class="learning-grid">
+    {% for goal in active_goals %}
+    <div class="learning-card card">
+      <div class="learning-card-header">
+        <div>
+          <h3 class="learning-title">{{ goal.title }}</h3>
+          {% if goal.category %}
+          <span class="badge badge-info">{{ goal.category }}</span>
+          {% endif %}
+        </div>
+        <div class="learning-card-actions">
+          <a href="{{ url_for('learning.edit', goal_id=goal.id) }}" class="btn-icon btn-edit">
+            <i class="fa fa-pen"></i>
+          </a>
+          <form method="POST" action="{{ url_for('learning.delete', goal_id=goal.id) }}"
+                style="display:inline" onsubmit="return confirm('Delete this goal?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn-icon btn-delete"><i class="fa fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+
+      {% if goal.description %}
+      <p class="learning-desc">{{ goal.description[:100] }}</p>
+      {% endif %}
+
+      <!-- Progress bar -->
+      <div class="progress-container">
+        <div class="progress-label">
+          <span>Progress</span>
+          <span class="progress-pct-label">{{ goal.progress_percentage }}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ goal.progress_percentage }}%"></div>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="learning-stats">
+        <div class="learning-stat">
+          <i class="fa fa-clock"></i>
+          {{ '%.1f'|format(goal.completed_hours) }}
+          {% if goal.target_hours > 0 %}/{{ '%.0f'|format(goal.target_hours) }}h{% else %}h{% endif %}
+        </div>
+        {% if goal.total_lessons > 0 %}
+        <div class="learning-stat">
+          <i class="fa fa-book"></i>
+          {{ goal.completed_lessons }}/{{ goal.total_lessons }} lessons
+        </div>
+        {% endif %}
+        <div class="learning-stat streak">
+          <i class="fa fa-fire"></i> {{ goal.current_streak }}-day streak
+        </div>
+      </div>
+
+      <!-- Log session form -->
+      <details class="log-session-details">
+        <summary class="log-session-toggle">
+          <i class="fa fa-plus"></i> Log Study Session
+        </summary>
+        <form method="POST" action="{{ url_for('learning.log_session', goal_id=goal.id) }}"
+              class="log-session-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="log-session-row">
+            <div class="form-group">
+              <label class="form-label">Hours</label>
+              <input type="number" name="hours" class="form-input" step="0.25" min="0.25" max="24"
+                     placeholder="1.5" required />
+            </div>
+            {% if goal.total_lessons > 0 %}
+            <div class="form-group">
+              <label class="form-label">Lessons Done</label>
+              <input type="number" name="lessons" class="form-input" min="0"
+                     placeholder="0" value="0" />
+            </div>
+            {% else %}
+            <input type="hidden" name="lessons" value="0" />
+            {% endif %}
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <input type="text" name="notes" class="form-input" placeholder="What did you learn?" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Log</button>
+          </div>
+        </form>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Completed Goals -->
+  {% if completed_goals %}
+  <h3 class="section-title">✅ Completed Goals</h3>
+  <div class="completed-goals-list">
+    {% for goal in completed_goals %}
+    <div class="completed-goal-item card">
+      <span class="completed-icon">🎉</span>
+      <div class="completed-info">
+        <strong>{{ goal.title }}</strong>
+        <small>{{ '%.1f'|format(goal.completed_hours) }}h studied</small>
+      </div>
+      <form method="POST" action="{{ url_for('learning.delete', goal_id=goal.id) }}"
+            style="display:inline" onsubmit="return confirm('Delete?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn-icon btn-delete"><i class="fa fa-trash"></i></button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not goals %}
+  <div class="empty-state card">
+    <div class="empty-icon">📚</div>
+    <h3>No learning goals yet</h3>
+    <p>Set your first learning goal and start tracking your progress.</p>
+    <a href="{{ url_for('learning.add') }}" class="btn btn-primary">Add First Goal</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

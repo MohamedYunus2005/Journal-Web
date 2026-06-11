@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Register – LifeOS{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="auth-brand-icon">🌟</span>
+    <h1 class="auth-brand-name">LifeOS</h1>
+    <p class="auth-subtitle">Create your account</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" id="registerForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-group">
+      <label for="full_name" class="form-label">Full Name</label>
+      <div class="input-wrapper">
+        <i class="fa fa-id-card input-icon"></i>
+        <input type="text" id="full_name" name="full_name" class="form-input"
+               placeholder="Your full name" value="{{ full_name or '' }}" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="username" class="form-label">Username *</label>
+      <div class="input-wrapper">
+        <i class="fa fa-at input-icon"></i>
+        <input type="text" id="username" name="username" class="form-input"
+               placeholder="Choose a username" required value="{{ username or '' }}"
+               minlength="3" autocomplete="username" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="email" class="form-label">Email *</label>
+      <div class="input-wrapper">
+        <i class="fa fa-envelope input-icon"></i>
+        <input type="email" id="email" name="email" class="form-input"
+               placeholder="your@email.com" required value="{{ email or '' }}"
+               autocomplete="email" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="reg_password" class="form-label">Password *</label>
+      <div class="input-wrapper">
+        <i class="fa fa-lock input-icon"></i>
+        <input type="password" id="reg_password" name="password" class="form-input"
+               placeholder="Min. 6 characters" required minlength="6"
+               autocomplete="new-password" />
+        <button type="button" class="password-toggle" onclick="togglePassword('reg_password')" tabindex="-1">
+          <i class="fa fa-eye" id="reg_password-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="confirm_password" class="form-label">Confirm Password *</label>
+      <div class="input-wrapper">
+        <i class="fa fa-lock input-icon"></i>
+        <input type="password" id="confirm_password" name="confirm_password" class="form-input"
+               placeholder="Repeat password" required autocomplete="new-password" />
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full btn-lg">
+      <i class="fa fa-user-plus"></i> Create Account
+    </button>
+
+    <p class="auth-switch">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </p>
+  </form>
+</div>
+{% endblock %}
